@@ -117,7 +117,7 @@ export function Goal({ league }: { league: League }) {
         </h2>
         {unknown.length > 0 && <p className={styles.saved}>{unknown.map((id) => league.currencies[id]!.name).join("、")} は値段がわからず、合計に入っていません。</p>}
         <p role="status" className={form.summary}>
-          {message({ target, total, capital, plans: plans.length })}
+          {message({ target, total, capital, plans: plans.length, loops: league.loops.length })}
         </p>
         {plans.length > 0 && (
           <>
@@ -192,10 +192,11 @@ function isCount(text: string): boolean {
   return normalized === "" || /^\d{1,9}$/.test(normalized);
 }
 
-function message({ target, total, capital, plans }: { target: number | null; total: number; capital: boolean; plans: number }): string {
+function message({ target, total, capital, plans, loops }: { target: number | null; total: number; capital: boolean; plans: number; loops: number }): string {
   if (target === null) return "目標に、0 より大きい数を入れてください。";
   if (total >= target) return "もう目標に届いています。";
   const rest = `目標まで あと 約 ${formatAmount(target - total)} Divine。`;
+  if (loops === 0) return `${rest}このリーグでは、十分な取引があり、続けて増える交換が見つかっていません。`;
   if (!capital) return `${rest}増やす元手として、Divine・Chaos・Exalted のどれかを入れてください。`;
   if (plans === 0) return `${rest}${MAX_LAPS} 周以内に届く方法は見つかりませんでした。目標を下げるか、元手を増やすと見つかることがあります。`;
   return `${rest}届きそうな方法が ${plans} 件あります。`;

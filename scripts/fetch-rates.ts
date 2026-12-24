@@ -47,9 +47,12 @@ for (let i = HISTORY_HOURS - 1; i >= 0; i--) {
 
 for (const { league, baseIds } of converted) {
   const hours = history.map((json) => parseHour(json, league.name, baseIds));
+  const covered = hours.filter((h) => h.size > 0).length;
+  // リーグ名や ID の対応が変わると、エラーにならず空になる。黙って「候補なし」と見せない。
+  if (covered < HISTORY_HOURS / 2) throw new Error(`${league.name} の取引履歴が ${covered} 時間分しか読めません`);
   league.loops = findLoops(hours, league.currencies.map(([name]) => name), (name) => goldPerUnit(name) !== null);
   console.log(
-    `${league.name}: ${league.currencies.length} 通貨、${league.pairs.length} ペア、${new Date(league.epoch * 1000).toISOString()} から 1 時間。増える周回 ${league.loops.length} 件`,
+    `${league.name}: ${league.currencies.length} 通貨、${league.pairs.length} ペア、${new Date(league.epoch * 1000).toISOString()} から 1 時間。履歴 ${covered} 時間、増える周回 ${league.loops.length} 件`,
   );
 }
 

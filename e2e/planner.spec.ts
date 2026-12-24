@@ -158,6 +158,13 @@ test("高価な通貨を足したり外したりでき、届かない目標な�
   await expect(page.getByText("個数は 0 以上の整数で入れてください。")).toBeVisible();
 });
 
+test("増える交換がないリーグでは、そう伝える", async ({ page }) => {
+  await open(page);
+  await page.getByRole("combobox", { name: "リーグ" }).selectOption("HC Test League");
+  await page.getByRole("button", { name: "目標まで増やす" }).click();
+  await expect(page.getByText("続けて増える交換が見つかっていません")).toBeVisible();
+});
+
 test("データが古いと知らせる", async ({ page }) => {
   await open(page, new Date("2026-12-24T22:30:00Z"));
   await expect(page.getByText("データの更新が 10 時間止まっています。")).toBeVisible();
