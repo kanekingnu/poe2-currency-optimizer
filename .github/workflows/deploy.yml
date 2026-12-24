@@ -1,0 +1,65 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "25 * * * *" # 毎時 25 分。前の 1 時間の集計が出そろうのを待つ
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        name: GitHub Pages が有効か確かめる
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Pages が無効なので公開しません。Settings → Pages → Source を GitHub Actions にしてください。"
+          fi
+      - uses: actions/checkout@v7
+        if: ${{ steps.pages.outputs.enabled == 'true' }}
+      - uses: actions/setup-node@v7
+        if: ${{ steps.pages.outputs.enabled == 'true' }}
+        with:
+          node-version: 22
+          cache: npm
+      # 取得や検査に失敗したらここで止まり、公開中のサイトは前回のまま残る。
+      - if: ${{ steps.pages.outputs.enabled == 'true' }}
+        run: |
+          npm ci
+          npm test
+          npm run data
+          BASE_PATH="/${GITHUB_REPOSITORY#*/}" npm run build
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ steps.pages.outputs.enabled == 'true' }}
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    if: ${{ needs.build.outputs.enabled == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

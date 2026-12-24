@@ -1,89 +1,95 @@
-# POE2 Currency Trade Optimizer
+# POE2 通貨 乗換案内（poe2-currency-optimizer）
 
-Path of Exile 2のゲーム内通貨取引を最適化するWebアプリケーションです。
+Path of Exile 2 の通貨交換で、直接交換するより多く受け取れそうな経由ルートを探す Web アプリです。
 
-## 機能
+**公開先：https://kanekingnu.github.io/poe2-currency-optimizer/**
 
-- **通貨レート表示**: リアルタイムの通貨交換レートを表示
-- **最適取引計算**: 複数の通貨ペアを考慮した最適な交換ルートを提案
-- **価格履歴**: 過去の価格推移をグラフで表示
+## できること
 
-## 技術スタック
+- 渡す通貨・受け取る通貨・数量を選ぶと、直接交換と、最大 3 回の交換で済む経由ルートを比べる
+- 各ペアのレートと取引額を表示する
+- 取引の少ないペアを経由から外す。基準は 3 段階から選べる
+- 取引が少ないペアや、市場に対して大きすぎる数量を知らせる
+- 開催中のリーグを切り替える
 
-- **フレームワーク**: Next.js 15 (App Router)
-- **言語**: TypeScript
-- **スタイリング**: Tailwind CSS
-- **データフェッチング**: SWR
-- **グラフアルゴリズム**: graphology
-- **チャート**: Recharts
+表示するのは過去 1 時間の取引の平均です。今そのレートで交換できるとは限りません。交換にかかるゴールドと待ち時間は計算に入れていません。
 
-## セットアップ
+## 構成
 
-### 前提条件
+```text
+POE2 Scout の API
+   │  毎時 25 分ごろ、GitHub Actions
+   ▼
+scripts/fetch-rates.ts  取得 → 検査 → 小さな JSON に変換
+   │  検査に通ったときだけ
+   ▼
+Next.js で静的書き出し ──► GitHub Pages ──► ルートの計算はブラウザの中
+```
 
-- Node.js 18以上
-- npm または yarn
+| 場所 | 役割 |
+| --- | --- |
+| `src/domain` | データの検査と変換、ルートの計算、数の表記。React に依存しない |
+| `src/components`, `src/app` | 画面（Next.js App Router） |
+| `scripts/fetch-rates.ts` | データの取得 |
+| `e2e` | ブラウザでの操作テスト（Playwright） |
 
-### インストール
+## 設計で考えたこと
 
-1. 依存関係をインストール:
+### レートはペアごとの取引個数から求める
+
+通貨ごとに価格を 1 つ決めて「価格 A ÷ 価格 B」をレートにすると、途中の通貨の価格が打ち消し合い、どのルートでも結果が同じになります。経由して得をするのは、ペアごとにレートがずれているときだけです。そこで、ペアごとに「受け取った個数 ÷ 渡した個数」を使います。
+
+### 最短経路の計算を使わず、全部調べる
+
+受取数を最大にする問題は、レートの対数をとると最短経路問題になりますが、負の重みが出ます。重みに定数を足して正にすると、交換回数の少ないルートが有利になり、答えが変わります。交換は 3 回までで十分なので、すべての道順を調べています。
+
+### 平均値の誤差を「得」と見せない
+
+- 経由に使うペアは、取引額の基準に加えて、両側とも 50 個以上の取引を求める
+- 交換を増やすなら、1% 以上良くなるものだけを出す
+- 直接交換は比較の基準なので、取引が少なくても注意書きを付けて出す
+
+### おかしなデータは公開しない
+
+API の項目が欠けている、数が不正、主要な通貨がない、といったときは更新を止め、前回公開したサイトを残します。画面には集計した時刻を出し、更新が 4 時間以上止まっていれば知らせます。
+
+### 取得したデータはコミットしない
+
+毎時コミットすると履歴がデータで埋まるので、ビルドのたびに取り直し、公開物にだけ含めます。
+
+## 開発
+
+Node.js 22.18 以上が必要です。
 
 ```bash
-npm install
-# または
-yarn install
+npm ci
+npm run data       # 取引データを取得（public/data/rates.json）
+npm run dev        # http://localhost:3000
+
+npm run lint
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:e2e   # 公開時と同じ形でビルドし、ブラウザで操作
 ```
 
-2. 開発サーバーを起動:
+## 運用
 
-```bash
-npm run dev
-# または
-yarn dev
-```
+- `master` への push と毎時の定期実行で GitHub Pages に公開されます（Settings → Pages → Source を GitHub Actions にしておく）。
+- 公開リポジトリの定期実行は、60 日間動きがないと GitHub が自動で止めます。止まったら Actions の画面で再開します。
 
-3. ブラウザで [http://localhost:3000](http://localhost:3000) を開く
+## 制限
 
-## API エンドポイント
+- 通貨名は英語だけです。
+- 取引の始まったばかりのリーグや、人の少ないリーグは表示されないことがあります。
+- 平均に使われた取引は同時に成立したものではないので、表示された差が実際には残っていないことがあります。
 
-### `/api/leagues`
-利用可能なリーグ一覧を取得
+## 出典と免責
 
-### `/api/currencies?league=Standard&category=currency`
-指定されたリーグとカテゴリの通貨一覧を取得
+取引データは [POE2 Scout](https://poe2scout.com) の公開 API から取得し、加工しています。
 
-### `/api/exchange?league=Standard`
-通貨交換スナップショットを取得
-
-### `/api/optimize?from=1&to=2&league=Standard`
-2つの通貨間の最適取引パスを計算
-
-## プロジェクト構造
-
-```
-trade_currency/
-├── app/
-│   ├── api/              # Next.js API Routes
-│   │   ├── currencies/   # 通貨データ取得
-│   │   ├── exchange/     # 為替レート取得
-│   │   ├── leagues/      # リーグ一覧
-│   │   └── optimize/     # 最適経路計算
-│   ├── page.tsx          # メインページ
-│   ├── layout.tsx        # レイアウト
-│   └── globals.css       # グローバルスタイル
-├── components/           # Reactコンポーネント
-├── lib/
-│   ├── poe2-api.ts      # POE2 Scout API クライアント
-│   └── optimizer.ts     # 最適化アルゴリズム
-├── types/
-│   └── currency.ts      # TypeScript型定義
-└── public/              # 静的ファイル
-```
-
-## 使用API
-
-このプロジェクトは [POE2 Scout API](https://poe2scout.com/api/swagger) を使用しています。
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. 個人が作成した非公式のツールで、POE2 Scout とも関係ありません。
 
 ## ライセンス
 
-MIT
+ソースコードは [MIT License](LICENSE) です。

@@ -1,0 +1,21 @@
+.inner {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 3vw, 2rem);
+}
+
+.header {
+  background: var(--deep);
+  color: #fff;
+  padding: 1.25rem 0;
+  margin-bottom: 1.5rem;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+
+.header p {
+  color: #c9dbde;
+}
