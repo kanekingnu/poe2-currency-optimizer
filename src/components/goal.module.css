@@ -1,0 +1,134 @@
+.heading {
+  font-size: 1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.row input {
+  width: 7rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 4px;
+  text-align: right;
+}
+
+.row button,
+.more li button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  background: none;
+  border: 1px solid var(--control);
+  border-radius: 4px;
+}
+
+.more summary,
+.card summary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.more ul {
+  display: grid;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+}
+
+.more li button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+}
+
+.more small,
+.saved,
+.card small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.order {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.order select {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 4px;
+}
+
+.card {
+  padding: 1rem 1.25rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.card h3 {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.card dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0.625rem 0;
+}
+
+.card dt {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.card dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.card dd small {
+  font-weight: 400;
+}
+
+.card p {
+  font-size: 0.875rem;
+}
+
+.card details ol {
+  padding: 0 0 0.75rem 1.25rem;
+  list-style: decimal;
+  font-size: 0.9375rem;
+}
+
+.short,
+.caution {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--warn-bg);
+  font-size: 0.875rem;
+}

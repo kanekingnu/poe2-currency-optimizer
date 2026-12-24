@@ -4,7 +4,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import type { Currency } from "@/domain/market";
 import styles from "./currency-picker.module.css";
 
-type Props = { label: string; currencies: Currency[]; value: Currency; onChange: (currency: Currency) => void };
+type Props = { label: string; currencies: Currency[]; value: Currency | null; onChange: (currency: Currency) => void };
 
 const LIMIT = 50;
 
@@ -61,8 +61,8 @@ export function CurrencyPicker({ label, currencies, value, onChange }: Props) {
         aria-activedescendant={open && shown.length > 0 ? `${id}-${active}` : undefined}
         autoComplete="off"
         spellCheck={false}
-        value={query ?? value.name}
-        placeholder={value.name}
+        value={query ?? value?.name ?? ""}
+        placeholder={value?.name ?? "英語名の一部で探す"}
         onClick={() => !open && search("")}
         onChange={(e) => search(e.target.value)}
         onKeyDown={onKeyDown}

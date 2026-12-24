@@ -39,6 +39,11 @@
   color: var(--gain);
 }
 
+.gold {
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .line {
   margin-top: 0.75rem;
 }

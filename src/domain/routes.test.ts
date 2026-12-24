@@ -5,7 +5,7 @@ import { exceedsMarket, findRoutes } from "./routes";
 const [A, B, C, D, E] = [0, 1, 2, 3, 4];
 type Pair = [number, number, number, number, number];
 const league = (pairs: Pair[]) =>
-  decodeMarket({ version: 1, leagues: [{ name: "Test", epoch: 0, currencies: ["A", "B", "C", "D", "E"].map((n) => [n, "x"]), pairs }] })[0]!;
+  decodeMarket({ version: 2, leagues: [{ name: "Test", epoch: 0, currencies: ["A", "B", "C", "D", "E"].map((n) => [n, "x"]), pairs, loops: [] }] })[0]!;
 /** from 1 個 = to rate 個 の、取引が十分にあるペア */
 const p = (from: number, to: number, rate: number, volume = 50_000): Pair => [from, to, 10_000, 10_000 * rate, volume];
 const all = (minVolume: number) => ({ minVolume, hubsOnly: false });
@@ -66,8 +66,8 @@ test("途中のペアの取引量に対して数量が大きすぎるかを調�
 
 test("標準では、主要な通貨だけを経由に使う", () => {
   const [market] = decodeMarket({
-    version: 1,
-    leagues: [{ name: "Test", epoch: 0, currencies: ["A", "B", "Chaos Orb", "D"].map((n) => [n, "x"]), pairs: [p(A, B, 1), p(A, C, 2), p(C, B, 1), p(A, D, 9), p(D, B, 1)] }],
+    version: 2,
+    leagues: [{ name: "Test", epoch: 0, currencies: ["A", "B", "Chaos Orb", "D"].map((n) => [n, "x"]), pairs: [p(A, B, 1), p(A, C, 2), p(C, B, 1), p(A, D, 9), p(D, B, 1)], loops: [] }],
   });
   expect(findRoutes(market!, A, B, { minVolume: 0, hubsOnly: true }).detours.map(via)).toEqual([[C, B]]);
   expect(findRoutes(market!, A, B, { minVolume: 0, hubsOnly: false }).detours.map(via)).toEqual([[D, B], [C, B]]);

@@ -5,6 +5,7 @@ import { parseAmount } from "@/domain/format";
 import type { Currency, League } from "@/domain/market";
 import { findRoutes } from "@/domain/routes";
 import { CurrencyPicker } from "./currency-picker";
+import { Goal } from "./goal";
 import styles from "./planner.module.css";
 import { RouteCard } from "./route-card";
 import { useMarket } from "./use-market";
@@ -31,19 +32,47 @@ export function Planner({ dataUrl }: { dataUrl: string }) {
       </div>
     );
   }
-  return <Search leagues={market.leagues} loadedAt={market.loadedAt} />;
+  return <Tools leagues={market.leagues} loadedAt={market.loadedAt} />;
 }
 
-function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) {
-  // 通貨の番号はリーグごとに違うので、名前で覚える。リーグを変えても選択が残る。
+function Tools({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) {
+  const [tool, setTool] = useState<"route" | "goal">("route");
   const [leagueName, setLeagueName] = useState(leagues[0]!.name);
+  const league = leagues.find((l) => l.name === leagueName) ?? leagues[0]!;
+  return (
+    <>
+      <div className={styles.bar}>
+        <nav aria-label="機能">
+          <button type="button" aria-current={tool === "route" ? "page" : undefined} onClick={() => setTool("route")}>
+            ルートを探す
+          </button>
+          <button type="button" aria-current={tool === "goal" ? "page" : undefined} onClick={() => setTool("goal")}>
+            目標まで増やす
+          </button>
+        </nav>
+        <label>
+          リーグ
+          <select value={league.name} onChange={(e) => setLeagueName(e.target.value)}>
+            {leagues.map((l) => (
+              <option key={l.name}>{l.name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <Period epoch={league.epoch} now={loadedAt} />
+      {tool === "route" ? <Search league={league} /> : <Goal key={league.name} league={league} />}
+    </>
+  );
+}
+
+function Search({ league }: { league: League }) {
+  // 通貨の番号はリーグごとに違うので、名前で覚える。リーグを変えても選択が残る。
   const [fromName, setFromName] = useState("Divine Orb");
   const [toName, setToName] = useState("Exalted Orb");
   const [amountText, setAmountText] = useState("1");
   const [minVolume, setMinVolume] = useState(10_000);
   const [hubsOnly, setHubsOnly] = useState(true);
 
-  const league = leagues.find((l) => l.name === leagueName) ?? leagues[0]!;
   const sorted = useMemo(() => [...league.currencies].sort((a, b) => a.name.localeCompare(b.name, "en")), [league]);
   const find = (name: string, fallback: string): Currency =>
     sorted.find((c) => c.name === name) ?? sorted.find((c) => c.name === fallback) ?? sorted[0]!;
@@ -87,20 +116,12 @@ function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) 
           </p>
         )}
         <label>
-          リーグ
-          <select value={league.name} onChange={(e) => setLeagueName(e.target.value)}>
-            {leagues.map((l) => (
-              <option key={l.name}>{l.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
           経由する通貨
           <select value={hubsOnly ? "hubs" : "all"} onChange={(e) => setHubsOnly(e.target.value === "hubs")}>
             <option value="hubs">Exalted・Divine・Chaos（標準）</option>
             <option value="all">すべての通貨（参考）</option>
           </select>
-          {!hubsOnly && <small>値動きの荒い通貨も通るため、差が実際より大きく出やすくなります。</small>}
+          {!hubsOnly && <small>差は大きくなりますが、手数料や値動きの影響も受けやすくなります。</small>}
         </label>
         <label>
           経由に使うペアの取引額
@@ -119,7 +140,6 @@ function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) 
         <h2 id="result-title" className={styles.title}>
           {from.name} → {to.name}
         </h2>
-        <Period epoch={league.epoch} now={loadedAt} />
         <p role="status" className={styles.summary}>
           {summary(from === to, direct !== null, detours.length)}
         </p>

@@ -1,6 +1,7 @@
 // 取得したデータで、経由ルートの差がどのくらい出るかを表示する。基準の値を見直すときに使う。
 import { readFile } from "node:fs/promises";
 import { decodeMarket } from "../src/domain/market.ts";
+import { findPlans } from "../src/domain/plan.ts";
 import { findRoutes } from "../src/domain/routes.ts";
 
 const leagues = decodeMarket(JSON.parse(await readFile(new URL("../public/data/rates.json", import.meta.url), "utf8")));
@@ -26,5 +27,14 @@ for (const league of leagues) {
     const id = (n?: string) => league.currencies.find((c) => c.name === n)?.id ?? -1;
     const { direct, detours } = findRoutes(league, id(a), id(b), { minVolume: 10_000, hubsOnly: true, limit: 1 });
     console.log(`  ${a} → ${b}: 直接 ${direct?.rate.toPrecision(4)}、最良 ${detours[0] ? `${detours[0].rate.toPrecision(4)} (${detours[0].steps.map((s) => name(s.to)).join(" → ")})` : "なし"}`);
+  }
+  const divine = league.currencies.find((c) => c.name === "Divine Orb")!.id;
+  for (const [have, target] of [[1, 2], [10, 20], [100, 200]] as const) {
+    const plans = findPlans(league, new Map([[divine, have]]), target);
+    console.log(`  ${have} → ${target} Divine: ${plans.length} 件`);
+    for (const p of plans.slice(0, 3)) {
+      console.log(`    ${p.path.map(name).join(" → ")}: ${p.laps} 周 ${p.trades} 回、${Math.round(p.gold)} ゴールド、1 周 +${(p.loop.low * 100).toFixed(1)}%（${p.loop.wins}/${p.loop.samples}）`);
+      if (have === 1) console.log(`      ${p.first.map((t) => `${t.give} ${name(t.from)} → ${t.get} ${name(t.to)}`).join("、")}`);
+    }
   }
 }

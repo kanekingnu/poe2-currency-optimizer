@@ -41,12 +41,18 @@ export function currentLeagues(json: unknown): string[] {
  * レートは取引個数（VolumeTraded）の比から求める。RelativePrice は「相手の個数 ÷ 自分の個数 × 相手の
  * 基準価格」なので、2 つの RelativePrice を割っても、そのペアのレートにはならない。
  */
-export function convertLeague(name: string, snapshot: unknown, pairs: unknown): MarketFile["leagues"][number] | null {
+export function convertLeague(
+  name: string,
+  snapshot: unknown,
+  pairs: unknown,
+): { league: MarketFile["leagues"][number]; baseIds: Map<string, number> } | null {
   const epoch = amount(fields(snapshot, "集計時刻"), "Epoch");
   if (!Array.isArray(pairs)) throw new Error("ペア一覧が配列ではありません");
 
   const ids = new Map<number, number>();
   const currencies: [string, string][] = [];
+  // 公式の取引履歴は、名前ではなくこの ID で通貨を表す。
+  const baseIds = new Map<string, number>();
   const idOf = (value: unknown): number => {
     const currency = fields(value, "通貨");
     const itemId = amount(currency, "ItemId");
@@ -54,6 +60,7 @@ export function convertLeague(name: string, snapshot: unknown, pairs: unknown): 
     if (known !== undefined) return known;
     const id = currencies.push([text(currency, "Text"), text(currency, "CategoryApiId")]) - 1;
     ids.set(itemId, id);
+    if (typeof currency.BaseItemTypeId === "string") baseIds.set(currency.BaseItemTypeId, id);
     return id;
   };
 
@@ -71,5 +78,5 @@ export function convertLeague(name: string, snapshot: unknown, pairs: unknown): 
 
   const names = new Set(currencies.map(([n]) => n));
   for (const required of REQUIRED) if (!names.has(required)) throw new Error(`${name} に ${required} がありません`);
-  return { name, epoch, currencies, pairs: converted };
+  return { league: { name, epoch, currencies, pairs: converted, loops: [] }, baseIds };
 }
