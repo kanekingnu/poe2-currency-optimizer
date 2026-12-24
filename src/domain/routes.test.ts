@@ -60,8 +60,8 @@ describe("findRoutes", () => {
 
 test("途中のペアの取引量に対して数量が大きすぎるかを調べる", () => {
   const route = findRoutes(league([p(A, C, 10), [C, B, 1000, 1000, 50_000]]), A, B, all(0)).detours[0]!;
-  expect(exceedsMarket(route, all(10))).toBe(false);
-  expect(exceedsMarket(route, all(11))).toBe(true);
+  expect(exceedsMarket(route, 10)).toBe(false);
+  expect(exceedsMarket(route, 11)).toBe(true);
 });
 
 test("標準では、主要な通貨だけを経由に使う", () => {
