@@ -45,6 +45,7 @@ jobs:
         with:
           node-version: 22
       - run: npm run data
+      - run: npm run data:inspect
       - uses: actions/upload-artifact@v7
         with:
           name: rates

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "data": "node scripts/fetch-rates.ts",
+    "data:inspect": "node scripts/inspect-rates.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "node scripts/serve-static.mjs",
