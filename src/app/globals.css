@@ -1,0 +1,61 @@
+/* 路線図をもとにした配色。経由ルートは橙、比較の基準になる直接交換は灰色 */
+:root {
+  --ground: #edf1f1;
+  --paper: #ffffff;
+  --deep: #12343b;
+  --ink: #17262a;
+  --ink-soft: #50636a;
+  --border: #c3cfd1;
+  --line: #e08a1b;
+  --line-direct: #8b9ba0;
+  --gain: #a14a00;
+  --warn-bg: #fff3dc;
+  --control: #6b7f85;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "BIZ UDPGothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--line);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

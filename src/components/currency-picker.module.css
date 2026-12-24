@@ -1,0 +1,49 @@
+.picker {
+  position: relative;
+}
+
+.picker label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.picker input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 4px;
+}
+
+.popup {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 18rem;
+  margin-top: 2px;
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgb(18 52 59 / 0.2);
+}
+
+.popup li {
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.popup li:hover,
+.popup li[aria-selected="true"] {
+  background: #dfe9ea;
+}
+
+.popup p {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

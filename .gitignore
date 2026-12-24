@@ -1,46 +1,15 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# env files
-.env*.local
-.env
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
+node_modules/
+.next/
+out/
 next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env*
+.DS_Store
 
-# ide
-.vscode/*
-!.vscode/extensions.json
-.idea
+# npm run data で作る。公開時は GitHub Actions が毎時取り直すので、リポジトリには入れない
+/public/data/
+
+# 個人用の設定
+.claude/settings.local.json

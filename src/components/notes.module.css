@@ -1,0 +1,27 @@
+.notes {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  max-width: 68rem;
+  margin: 2.5rem auto 0;
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.notes h2 {
+  font-size: 1rem;
+}
+
+.notes p + p {
+  margin-top: 0.5rem;
+}
+
+.notes a {
+  color: #0b5a68;
+}
+
+@media (min-width: 52rem) {
+  .notes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
