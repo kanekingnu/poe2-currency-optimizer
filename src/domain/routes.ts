@@ -6,6 +6,14 @@ export const MIN_UNITS = 50;
 /** 交換が 1 回増えるなら、少なくとも 1% は良くならないと候補にしない。平均値の誤差を拾わないため。 */
 export const MIN_GAIN = 0.01;
 
+/**
+ * 標準で経由に使う通貨。取引が多く、互いのレートがほぼ一致している。
+ * 全通貨を経由の候補にすると、何百通りの中から平均がたまたま大きくずれたものを選んでしまう。
+ */
+export const HUBS = ["Exalted Orb", "Divine Orb", "Chaos Orb"];
+/** これを超える差は、本当の割安さより、平均のゆがみを疑う。 */
+export const SUSPICIOUS_GAIN = 0.2;
+
 export type Step = Edge & { from: number };
 export type Route = {
   steps: Step[];
@@ -19,10 +27,15 @@ export type RouteResult = { direct: Route | null; detours: Route[] };
 /**
  * 直接交換と、それより多く受け取れそうな経由ルートを、多い順に返す。
  *
- * 交換は 3 回までなので、すべての道順を調べる。同じ通貨は 2 度通らない。
+ * 交換は 3 回までなので、条件に合う道順をすべて調べる。同じ通貨は 2 度通らない。
  * 直接交換は比較の基準なので、取引が少なくても返す。
  */
-export function findRoutes(league: League, from: number, to: number, minVolume: number, limit = 4): RouteResult {
+export function findRoutes(
+  league: League,
+  from: number,
+  to: number,
+  { minVolume, hubsOnly, limit = 4 }: { minVolume: number; hubsOnly: boolean; limit?: number },
+): RouteResult {
   if (from === to) return { direct: null, detours: [] };
 
   const directEdge = league.edges[from]?.find((e) => e.to === to);
@@ -37,7 +50,7 @@ export function findRoutes(league: League, from: number, to: number, minVolume: 
       const total = rate * edge.rate;
       if (edge.to === to) {
         if (next.length > 1) found.push({ steps: next, rate: total, gain: direct ? total / direct.rate - 1 : null });
-      } else if (next.length < MAX_STEPS) {
+      } else if (next.length < MAX_STEPS && (!hubsOnly || HUBS.includes(league.currencies[edge.to]!.name))) {
         visit(edge.to, next, total);
       }
     }

@@ -1,6 +1,6 @@
 import { formatAmount, formatGain, formatRate } from "@/domain/format";
 import type { Currency } from "@/domain/market";
-import { exceedsMarket, MIN_UNITS, type Route } from "@/domain/routes";
+import { exceedsMarket, MIN_UNITS, SUSPICIOUS_GAIN, type Route } from "@/domain/routes";
 import styles from "./route-card.module.css";
 
 type Props = { route: Route; currencies: Currency[]; amount: number; minVolume: number };
@@ -39,6 +39,9 @@ export function RouteCard({ route, currencies, amount, minVolume }: Props) {
           </li>
         ))}
       </ol>
+      {route.gain !== null && route.gain > SUSPICIOUS_GAIN && (
+        <p className={styles.warning}>差が大きすぎます。相場の急な動きなどで、平均がゆがんでいるおそれがあります。</p>
+      )}
       {thin && <p className={styles.warning}>取引が少ないペアです。レートは参考程度に見てください。</p>}
       {exceedsMarket(route, amount) && (
         <p className={styles.warning}>数量が 1 時間の取引の 1 割を超えています。このレートでは交換しきれないかもしれません。</p>

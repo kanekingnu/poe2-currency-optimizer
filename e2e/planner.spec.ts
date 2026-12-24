@@ -43,10 +43,19 @@ async function choose(page: Page, label: string, query: string, name: string) {
 
 test("最初の表示で、直接交換と経由ルートを比べられる", async ({ page }) => {
   await open(page);
-  // 直接は 290、Chaos 経由は 25 × 12 = 300、Chaos と Gemcutter's 経由は 25 × (38000 ÷ 8300) × (49700 ÷ 14600) = 389.6
-  await expect(routes(page)).toHaveText([/経由 2 回.*約 389\.6 Exalted Orb.*直接より \+34\.4%/, /経由 1 回.*約 300 Exalted Orb.*直接より \+3\.4%/, /直接交換.*約 290 Exalted Orb/]);
+  // 直接は 290、Chaos 経由は 25 × 12 = 300
+  await expect(routes(page)).toHaveText([/経由 1 回.*約 300 Exalted Orb.*直接より \+3\.4%/, /直接交換.*約 290 Exalted Orb/]);
   await expect(page.getByText("12月24日 20:00 から 1 時間の取引の平均")).toBeVisible();
   await expect(page.getByText("止まっています")).toHaveCount(0);
+});
+
+test("すべての通貨を経由に使え、差が大きすぎれば注意を出す", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("差が大きすぎます。")).toHaveCount(0);
+  await page.getByRole("combobox", { name: "経由する通貨" }).selectOption("all");
+  // Chaos と Gemcutter's 経由は 25 × (38000 ÷ 8300) × (49700 ÷ 14600) = 389.6
+  await expect(routes(page).first()).toHaveText(/経由 2 回.*約 389\.6 Exalted Orb.*直接より \+34\.4%/);
+  await expect(page.getByText("差が大きすぎます。")).toHaveCount(1);
 });
 
 test("通貨を検索して選び、数量を変え、入れ替えられる", async ({ page }) => {
@@ -54,7 +63,6 @@ test("通貨を検索して選び、数量を変え、入れ替えられる", as
   await choose(page, "渡す通貨", "vaal", "Vaal Orb");
   await page.getByRole("textbox", { name: "渡す数量" }).fill("１００");
   await expect(routes(page).last()).toContainText("約 558.3 Exalted Orb");
-  await expect(routes(page).first()).toContainText("経由 2 回");
 
   await page.getByRole("button", { name: "入れ替える" }).click();
   await expect(page.getByRole("heading", { name: "Exalted Orb → Vaal Orb" })).toBeVisible();

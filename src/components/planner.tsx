@@ -41,6 +41,7 @@ function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) 
   const [toName, setToName] = useState("Exalted Orb");
   const [amountText, setAmountText] = useState("1");
   const [minVolume, setMinVolume] = useState(10_000);
+  const [hubsOnly, setHubsOnly] = useState(true);
 
   const league = leagues.find((l) => l.name === leagueName) ?? leagues[0]!;
   const sorted = useMemo(() => [...league.currencies].sort((a, b) => a.name.localeCompare(b.name, "en")), [league]);
@@ -50,7 +51,10 @@ function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) 
   const to = find(toName, "Exalted Orb");
   const amount = parseAmount(amountText);
 
-  const { direct, detours } = useMemo(() => findRoutes(league, from.id, to.id, minVolume), [league, from, to, minVolume]);
+  const { direct, detours } = useMemo(
+    () => findRoutes(league, from.id, to.id, { minVolume, hubsOnly }),
+    [league, from, to, minVolume, hubsOnly],
+  );
 
   return (
     <div className={styles.layout}>
@@ -89,6 +93,14 @@ function Search({ leagues, loadedAt }: { leagues: League[]; loadedAt: number }) 
               <option key={l.name}>{l.name}</option>
             ))}
           </select>
+        </label>
+        <label>
+          経由する通貨
+          <select value={hubsOnly ? "hubs" : "all"} onChange={(e) => setHubsOnly(e.target.value === "hubs")}>
+            <option value="hubs">Exalted・Divine・Chaos（標準）</option>
+            <option value="all">すべての通貨（参考）</option>
+          </select>
+          {!hubsOnly && <small>値動きの荒い通貨も通るため、差が実際より大きく出やすくなります。</small>}
         </label>
         <label>
           経由に使うペアの取引額
@@ -149,5 +161,5 @@ function summary(same: boolean, direct: boolean, detours: number): string {
   if (detours > 0 && direct) return `直接より多く受け取れそうなルートが ${detours} 件あります。`;
   if (detours > 0) return "直接の取引は見つかりませんでした。経由するルートを表示しています。";
   if (direct) return "直接交換より 1% 以上多く受け取れるルートは見つかりませんでした。";
-  return "ルートが見つかりませんでした。経由に使うペアの取引額を下げると、見つかることがあります。";
+  return "ルートが見つかりませんでした。取引額の基準を下げるか、経由する通貨を増やすと、見つかることがあります。";
 }
