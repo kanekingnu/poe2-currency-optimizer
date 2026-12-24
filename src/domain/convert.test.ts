@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { convertLeague, currentLeagues, MIN_PAIRS } from "./convert";
 import { decodeMarket } from "./market";
 
-const currency = (ItemId: number, Text: string) => ({ ItemId, Text, CategoryApiId: "currency" });
+const currency = (ItemId: number, Text: string) => ({ ItemId, Text, CategoryApiId: "currency", BaseItemTypeId: `Base/${Text}` });
 const pair = (one: object, two: object, countOne: number, countTwo: number, Volume: number) => ({
   Volume,
   CurrencyOne: one,
@@ -17,8 +17,8 @@ const snapshot = { Epoch: 1766570400 };
 
 describe("convertLeague", () => {
   test("レートは取引個数の比になり、RelativePrice には影響されない", () => {
-    const league = convertLeague("Test", snapshot, [pair(divine, exalted, 100, 28_948, 28_948.4), ...filler])!;
-    const [market] = decodeMarket({ version: 1, leagues: [league] });
+    const { league } = convertLeague("Test", snapshot, [pair(divine, exalted, 100, 28_948, 28_948.4), ...filler])!;
+    const [market] = decodeMarket({ version: 2, leagues: [league] });
     const id = (name: string) => market!.currencies.find((c) => c.name === name)!.id;
 
     const sell = market!.edges[id("Divine Orb")]!.find((e) => e.to === id("Exalted Orb"))!;
@@ -28,9 +28,10 @@ describe("convertLeague", () => {
   });
 
   test("成立した取引がないペアは捨てる", () => {
-    const league = convertLeague("Test", snapshot, [pair(divine, exalted, 1, 289, 289), pair(divine, currency(5, "Unsold"), 0, 0, 0), ...filler])!;
+    const { league, baseIds } = convertLeague("Test", snapshot, [pair(divine, exalted, 1, 289, 289), pair(divine, currency(5, "Unsold"), 0, 0, 0), ...filler])!;
     expect(league.pairs).toHaveLength(MIN_PAIRS + 1);
     expect(league.currencies.map(([name]) => name)).not.toContain("Unsold");
+    expect(baseIds.get("Base/Divine Orb")).toBe(league.currencies.findIndex(([name]) => name === "Divine Orb"));
   });
 
   test("ペアが少ないリーグは載せない", () => {
@@ -57,6 +58,6 @@ test("開催中のリーグだけを選ぶ", () => {
 });
 
 test("形の違うデータは読まない", () => {
-  expect(() => decodeMarket({ version: 2, leagues: [] })).toThrow();
-  expect(() => decodeMarket({ version: 1, leagues: [{ name: "x", epoch: 1, currencies: [], pairs: [[0, 1, 1, 1, 1]] }] })).toThrow();
+  expect(() => decodeMarket({ version: 1, leagues: [] })).toThrow();
+  expect(() => decodeMarket({ version: 2, leagues: [{ name: "x", epoch: 1, currencies: [], pairs: [[0, 1, 1, 1, 1]], loops: [] }] })).toThrow();
 });
