@@ -76,6 +76,29 @@ for (const minVol of [10_000, 100_000, 500_000]) {
   console.log("  1時間ずつ順に交換 ", show(later));
   console.log("  全候補を順に交換  ", show(any));
 }
-// 同じペアの 1 時間の値幅
-const spread = (a: string, b: string) => ok(hours.map((h) => { const m = h.get(`${a}|${b}`) ?? h.get(`${b}|${a}`); if (!m) return NaN; const f = (x: Record<string, number>) => x[b]! / x[a]!; const [p, s] = [f(m.lowest_ratio), f(m.highest_ratio)]; return Math.max(p, s) / Math.min(p, s) - 1; }));
-console.log("値幅 Div/Ex", show(spread(DIV, EX)), "\n値幅 Div/Ch", show(spread(DIV, CH)), "\n値幅 Ch/Ex", show(spread(CH, EX)));
+
+// 品名は POE2 Scout から取る
+const j = async (u: string) => (await fetch(u, { headers: { "User-Agent": UA } })).json();
+const pairsNow = (await j(`https://api.poe2scout.com/poe2/Leagues/${encodeURIComponent(LEAGUE)}/SnapshotPairs`)) as any[];
+const nm = new Map<string, string>();
+for (const p of pairsNow) for (const c of [p.CurrencyOne, p.CurrencyTwo]) nm.set(c.BaseItemTypeId, c.Text);
+const HN: Record<string, string> = { [EX]: "Ex", [DIV]: "Div", [CH]: "Ch" };
+// どの受け取り方に差が出るか。全品目を a で買い b で売って a に戻す
+for (const a of hubs) for (const b of hubs) if (a !== b) {
+  const xs: number[] = [];
+  for (const t of T) for (const [x, m] of book[t]!) { if (hubs.includes(x)) continue; const buy = book[t]!.get(a)?.get(x), sell = m.get(b); if (!buy || !sell || Math.min(buy.get, sell.give) < 50 || Math.min(buy.give * exv(t, a), sell.get * exv(t, b)) < 100_000) continue; const l = r(t + 1, a, x) * r(t + 2, x, b) * r(t + 3, b, a) - 1; if (Number.isFinite(l)) xs.push(l); }
+  console.log(`${HN[a]} で買い ${HN[b]} で売る`, show(xs));
+}
+// 72 時間を通して安定しているルート（前半で選び、後半で確かめる）
+const half = Math.floor(T.length / 2);
+type R = { key: string; first: number[]; second: number[]; vol: number[]; per: number };
+const all = new Map<string, R>();
+for (const t of T) for (const [x, m] of book[t]!) { if (hubs.includes(x)) continue; for (const a of hubs) for (const b of hubs) { if (a === b) continue;
+  const buy = book[t]!.get(a)?.get(x), sell = m.get(b); if (!buy || !sell) continue;
+  const l = r(t, a, x) * r(t + 1, x, b) * r(t + 2, b, a) - 1; if (!Number.isFinite(l)) continue;
+  const key = `${nm.get(x) ?? x} [${HN[a]}→品→${HN[b]}→${HN[a]}]`; let o = all.get(key); if (!o) all.set(key, (o = { key, first: [], second: [], vol: [], per: 0 }));
+  (t < half ? o.first : o.second).push(l); o.vol.push(Math.min(buy.give * exv(t, a), sell.get * exv(t, b)) / exv(t, DIV)); o.per = r(t, DIV, a === DIV ? x : a) ; } }
+const steady = [...all.values()].filter((o) => o.first.length > 25 && o.second.length > 25 && q(o.vol, 0.25) > 300);
+steady.sort((p, s) => q(s.first, 0.25) - q(p.first, 0.25));
+console.log("安定ルート", steady.length);
+for (const o of steady.slice(0, 25)) console.log(`  ${o.key} 前半 25%点 ${pct(q(o.first, 0.25))} 中央 ${pct(q(o.first, 0.5))} / 後半 25%点 ${pct(q(o.second, 0.25))} 中央 ${pct(q(o.second, 0.5))} 取引額 ${q(o.vol, 0.5).toFixed(0)} Div/時`);
