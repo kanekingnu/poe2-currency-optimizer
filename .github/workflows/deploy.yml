@@ -4,7 +4,8 @@ on:
   push:
     branches: [master]
   schedule:
-    - cron: "25 * * * *" # 毎時 25 分。前の 1 時間の集計が出そろうのを待つ
+    # 集計は 1 時間ごと。GitHub は混雑時に定期実行を飛ばすので、多めに予定し、新しい集計がなければ何もしない。
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      enabled: ${{ steps.pages.outputs.enabled }}
+      publish: ${{ steps.fresh.outputs.update }}
     steps:
       - id: pages
         name: GitHub Pages が有効か確かめる
@@ -40,21 +41,27 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # push や手動の実行では、画面の変更を出すために必ず公開する。
+      - id: fresh
+        if: ${{ steps.pages.outputs.enabled == 'true' }}
+        env:
+          FORCE: ${{ github.event_name != 'schedule' }}
+        run: node scripts/check-fresh.ts
       # 取得や検査に失敗したらここで止まり、公開中のサイトは前回のまま残る。
-      - if: ${{ steps.pages.outputs.enabled == 'true' }}
+      - if: ${{ steps.fresh.outputs.update == 'true' }}
         run: |
           npm ci
           npm test
           npm run data
           BASE_PATH="/${GITHUB_REPOSITORY#*/}" npm run build
       - uses: actions/upload-pages-artifact@v5
-        if: ${{ steps.pages.outputs.enabled == 'true' }}
+        if: ${{ steps.fresh.outputs.update == 'true' }}
         with:
           path: out
 
   deploy:
     needs: build
-    if: ${{ needs.build.outputs.enabled == 'true' }}
+    if: ${{ needs.build.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

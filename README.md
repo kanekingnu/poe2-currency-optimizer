@@ -20,7 +20,7 @@ Path of Exile 2 の通貨交換で、直接交換するより多く受け取れ�
 ```text
 POE2 Scout の API（直近 1 時間の取引と通貨名）
 Grinding Gear Games の取引履歴（過去 24 時間）
-   │  毎時 25 分ごろ、GitHub Actions
+   │  15 分おきに確かめ、新しい集計があるときだけ（GitHub Actions）
    ▼
 scripts/fetch-rates.ts  取得 → 検査 → 小さな JSON に変換
    │  検査に通ったときだけ
@@ -88,7 +88,8 @@ npm run test:e2e   # 公開時と同じ形でビルドし、ブラウザで操�
 
 ## 運用
 
-- `master` への push と毎時の定期実行で GitHub Pages に公開されます（Settings → Pages → Source を GitHub Actions にしておく）。
+- `master` への push と定期実行で GitHub Pages に公開されます（Settings → Pages → Source を GitHub Actions にしておく）。
+- GitHub は混雑時に定期実行を遅らせたり飛ばしたりします。集計は 1 時間ごとですが、15 分おきに予定を入れて、どれかが動けば更新されるようにしています。それでも毎時の更新は保証されません。
 - 公開リポジトリの定期実行は、60 日間動きがないと GitHub が自動で止めます。止まったら Actions の画面で再開します。
 
 ## 制限
