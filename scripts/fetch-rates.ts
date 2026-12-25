@@ -5,29 +5,12 @@ import { convertLeague, currentLeagues } from "../src/domain/convert.ts";
 import { goldPerUnit } from "../src/domain/gold.ts";
 import { findLoops, parseHour } from "../src/domain/loops.ts";
 import type { MarketFile } from "../src/domain/market.ts";
+import { API, getJson, sleep } from "./api.ts";
 
-const API = "https://api.poe2scout.com/poe2/Leagues";
 /** Grinding Gear Games が公開している、1 時間ごとの取引履歴 */
 const HISTORY = "https://web.poecdn.com/api/currency-exchange/poe2";
 const HISTORY_HOURS = 24;
 const OUT = new URL("../public/data/rates.json", import.meta.url);
-// 継続して使う場合は連絡先を入れるよう、POE2 Scout の README で求められている。
-const USER_AGENT = "poe2-currency-optimizer/0.3 (contact: https://github.com/kanekingnu/poe2-currency-optimizer/issues)";
-const ATTEMPTS = 3;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function getJson(url: string): Promise<unknown> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(60_000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (error) {
-      if (attempt === ATTEMPTS) throw new Error(`${url} を取得できませんでした`, { cause: error });
-      await sleep(attempt * 10_000);
-    }
-  }
-}
 
 const converted: NonNullable<ReturnType<typeof convertLeague>>[] = [];
 for (const name of currentLeagues(await getJson(API))) {

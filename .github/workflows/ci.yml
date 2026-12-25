@@ -44,6 +44,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - run: npm run data:check
       - run: npm run data
       - run: npm run data:inspect
       - uses: actions/upload-artifact@v7
